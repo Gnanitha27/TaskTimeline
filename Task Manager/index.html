@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Timeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12141c;
+    --surface:#1b1e2a;
+    --surface-2:#232738;
+    --line:#2c3145;
+    --text:#f2f0e8;
+    --text-muted:#8a8fa3;
+    --amber:#e8a33d;
+    --amber-dim:#4a3a20;
+    --teal:#4fb286;
+    --teal-dim:#1c3a30;
+    --coral:#e85d4e;
+    --coral-dim:#3a2320;
+    --violet:#9d7fe8;
+    --violet-dim:#2e2748;
+    --radius:14px;
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  :root[data-theme="light"]{
+    --bg:#f3f1e8;
+    --surface:#ffffff;
+    --surface-2:#f4f2ea;
+    --line:#e2ddc9;
+    --text:#211f18;
+    --text-muted:#726d5c;
+    --amber-dim:#f6e3bc;
+    --teal-dim:#d7ecdf;
+    --coral-dim:#fbdcd6;
+    --violet-dim:#e9e1fb;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(232,163,61,0.06), transparent 45%),
+      radial-gradient(circle at 100% 100%, rgba(79,178,134,0.05), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+  a,button{font-family:inherit;}
+  button{cursor:pointer;}
+  button:focus-visible, input:focus-visible, select:focus-visible{
+    outline:2px solid var(--amber);
+    outline-offset:2px;
+  }
+
+  /* ---------- shell ---------- */
+  .shell{max-width:920px;margin:0 auto;padding:28px 20px 80px;}
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:28px;gap:12px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand .mark{
+    font-family:var(--font-mono);font-weight:700;font-size:13px;color:var(--amber);
+    border:1px solid var(--amber-dim);background:var(--amber-dim);
+    padding:3px 7px;border-radius:6px;letter-spacing:0.06em;
+  }
+  .brand h1{font-family:var(--font-display);font-size:22px;font-weight:600;margin:0;letter-spacing:-0.01em;}
+  .nav{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);padding:4px;border-radius:11px;}
+  .nav button{
+    background:transparent;border:none;color:var(--text-muted);
+    font-size:13px;font-weight:600;padding:8px 14px;border-radius:8px;
+    transition: background .15s, color .15s;
+  }
+  .nav button.active{background:var(--surface-2);color:var(--text);}
+  .nav button:hover:not(.active){color:var(--text);}
+
+  .view{display:none;}
+  .view.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;}
+  .stat{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;
+  }
+  .stat .num{font-family:var(--font-mono);font-size:28px;font-weight:700;line-height:1;}
+  .stat .lbl{font-size:12px;color:var(--text-muted);margin-top:6px;text-transform:uppercase;letter-spacing:.06em;}
+  .stat.total .num{color:var(--text);}
+  .stat.pending .num{color:var(--amber);}
+  .stat.done .num{color:var(--teal);}
+
+  /* ---------- theme toggle ---------- */
+  .theme-toggle{
+    background:var(--surface);border:1px solid var(--line);color:var(--text);
+    width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:16px;flex-shrink:0;
+  }
+  .theme-toggle:hover{border-color:var(--amber-dim);}
+
+  /* ---------- progress + xp ---------- */
+  .progress-panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+  @media (max-width:640px){.progress-panel{grid-template-columns:1fr;}}
+  .progress-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;
+  }
+  .progress-card .ptitle{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+  .progress-card .ptitle b{color:var(--text);font-family:var(--font-mono);text-transform:none;letter-spacing:0;font-size:13px;}
+  .bar-track{background:var(--surface-2);border:1px solid var(--line);border-radius:99px;height:10px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:99px;transition:width .3s ease;background:linear-gradient(90deg, var(--amber), var(--teal));}
+  .bar-fill.xp{background:linear-gradient(90deg, var(--violet), var(--amber));}
+  .xp-level{font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--violet);}
+
+  /* ---------- priority / category / notes ---------- */
+  .prio-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .prio-dot.high{background:var(--coral);box-shadow:0 0 0 3px var(--coral-dim);}
+  .prio-dot.medium{background:var(--amber);box-shadow:0 0 0 3px var(--amber-dim);}
+  .prio-dot.low{background:var(--teal);box-shadow:0 0 0 3px var(--teal-dim);}
+  .cat-pill{
+    font-size:10.5px;font-weight:600;background:var(--violet-dim);color:var(--violet);
+    padding:3px 8px;border-radius:6px;flex-shrink:0;white-space:nowrap;
+  }
+  .note-toggle{
+    background:transparent;border:1px solid var(--line);color:var(--text-muted);
+    width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;font-size:13px;
+  }
+  .note-toggle:hover{border-color:var(--violet);color:var(--violet);}
+  .note-toggle.has-note{color:var(--violet);border-color:var(--violet-dim);}
+  .note-edit{
+    grid-column:1/-1;width:100%;margin-top:8px;display:none;
+  }
+  .note-edit.open{display:block;}
+  .note-edit textarea{
+    width:100%;min-height:56px;background:var(--surface);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;resize:vertical;
+  }
+
+  /* ---------- streak / productivity stats ---------- */
+  .stats-panel{
+    display:flex;align-items:stretch;gap:12px;margin-bottom:24px;flex-wrap:wrap;
+  }
+  .streak-chip{
+    background:linear-gradient(135deg, var(--coral-dim), var(--amber-dim));
+    border:1px solid var(--amber-dim);border-radius:var(--radius);
+    padding:14px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0;
+  }
+  .streak-chip .flame{font-size:30px;line-height:1;}
+  .streak-chip .num{font-family:var(--font-mono);font-size:24px;font-weight:700;color:var(--text);line-height:1;}
+  .streak-chip .lbl{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-top:3px;}
+  .mini-stats{
+    flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;min-width:280px;
+  }
+  .mini-stat{
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;text-align:center;
+  }
+  .mini-stat .num{font-family:var(--font-mono);font-size:18px;font-weight:700;}
+  .mini-stat .lbl{font-size:10.5px;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.04em;line-height:1.3;}
+  @media (max-width:640px){
+    .mini-stats{grid-template-columns:repeat(2,1fr);}
+  }
+  /* ---------- missed-tasks banner ---------- */
+  .missed-banner{
+    background:var(--coral-dim);border:1px solid rgba(232,93,78,0.35);border-radius:var(--radius);
+    padding:14px 18px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;
+    gap:12px;flex-wrap:wrap;
+  }
+  .missed-text{font-size:13.5px;color:var(--text);}
+  .missed-text b{color:var(--coral);font-family:var(--font-mono);}
+  .missed-actions{display:flex;gap:8px;flex-shrink:0;}
+
+  .reminder-toggle{
+    display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:var(--text-muted);cursor:pointer;
+  }
+  .reminder-toggle input{width:15px;height:15px;accent-color:var(--violet);cursor:pointer;}
+  .reminder-toggle span{cursor:pointer;}
+
+  /* ---------- calendar ---------- */
+  .cal-cell .cal-dots{display:flex;gap:3px;flex-wrap:wrap;}
+  .cal-cell .cal-reminder-mark{font-size:11px;line-height:1;}
+  .cal-cell .cal-done-mark{font-size:10px;color:var(--teal);font-weight:700;}
+  .cal-day-row{
+    display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;margin-bottom:8px;
+  }
+  .cal-day-row .info{flex:1;min-width:0;}
+  .cal-day-row .name{font-weight:600;font-size:13.5px;}
+  .cal-day-row .meta{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+  .cal-section-label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px;}
+  .cal-section-label:first-child{margin-top:0;}
+  .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+  .cal-grid.weekday-row{margin-bottom:6px;}
+  .cal-weekday{
+    text-align:center;font-size:11px;color:var(--text-muted);text-transform:uppercase;
+    letter-spacing:.05em;padding:4px 0;
+  }
+  .cal-cell{
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    min-height:64px;padding:8px;cursor:pointer;transition:border-color .15s,background .15s;
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .cal-cell:hover{border-color:var(--amber-dim);}
+  .cal-cell.empty{visibility:hidden;cursor:default;}
+  .cal-cell .cal-daynum{font-family:var(--font-mono);font-size:13px;color:var(--text-muted);}
+  .cal-cell.today .cal-daynum{color:var(--amber);font-weight:700;}
+  .cal-cell.selected{border-color:var(--violet);background:var(--violet-dim);}
+  .cal-cell .cal-badge{
+    font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;align-self:flex-start;
+  }
+  .cal-cell .cal-badge.ok{background:var(--teal-dim);color:var(--teal);}
+  .cal-cell .cal-badge.pending{background:var(--amber-dim);color:var(--amber);}
+  .cal-cell .cal-badge.missed{background:var(--coral-dim);color:var(--coral);}
+  @media (max-width:640px){
+    .cal-cell{min-height:48px;padding:6px;}
+    .cal-cell .cal-badge{font-size:9px;padding:2px 4px;}
+  }
+
+  /* ---------- smart planner ---------- */
+  .plan-fit-row{
+    display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:13px;
+  }
+  .plan-fit-row .name{flex:1;font-weight:600;}
+  .plan-fit-row .dur{font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);}
+  .plan-overflow-title{font-size:11.5px;color:var(--coral);text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin:12px 0 6px;}
+
+  .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+  .filter-bar input[type="text"]{
+    flex:1;min-width:140px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);
+    border-radius:9px;padding:8px 11px;font-size:13px;font-family:inherit;
+  }
+  .filter-bar select{
+    background:var(--surface-2);border:1px solid var(--line);color:var(--text);
+    border-radius:9px;padding:8px 11px;font-size:13px;font-family:inherit;
+  }
+  .filter-hint{font-size:11.5px;color:var(--amber);margin:-6px 0 12px;}
+
+  /* ---------- panel / card ---------- */
+  .panel{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;margin-bottom:20px;
+  }
+  .panel h2{
+    font-family:var(--font-display);font-size:15px;font-weight:600;margin:0 0 14px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .panel h2 .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);}
+
+  .form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;}
+  .field input, .field select{
+    background:var(--surface-2);border:1px solid var(--line);color:var(--text);
+    border-radius:9px;padding:9px 11px;font-size:14px;font-family:inherit;
+  }
+  .field input[type="text"]{min-width:180px;}
+  .field input[type="number"]{width:78px;}
+  .field input[type="time"]{width:130px;}
+  .btn{
+    border:none;border-radius:9px;padding:10px 16px;font-size:13px;font-weight:600;
+    transition:transform .12s, opacity .12s;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{background:var(--amber);color:#1b1204;}
+  .btn-primary:hover{opacity:.92;}
+  .btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--amber-dim);}
+  .btn-danger{background:var(--coral-dim);color:var(--coral);border:1px solid rgba(232,93,78,0.3);}
+  .btn-danger:hover{background:rgba(232,93,78,0.18);}
+  .btn-teal{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(79,178,134,0.35);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  .start-row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px dashed var(--line);}
+
+  /* ---------- task list ---------- */
+  .list-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .task-row{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-bottom:8px;
+    transition:box-shadow .15s, border-color .15s;
+  }
+  .task-row.dragging{
+    box-shadow:0 12px 30px rgba(0,0,0,0.45);border-color:var(--amber);
+    position:relative;z-index:5;opacity:0.95;
+  }
+  .task-row .drag-handle{
+    flex-shrink:0;width:22px;height:30px;display:flex;align-items:center;justify-content:center;
+    color:var(--text-muted);cursor:grab;touch-action:none;border-radius:6px;font-size:16px;
+    user-select:none;
+  }
+  .task-row .drag-handle:hover{color:var(--text);background:var(--surface);}
+  .task-row .drag-handle:active{cursor:grabbing;}
+  .task-row .idx{
+    font-family:var(--font-mono);font-size:11px;color:var(--text-muted);
+    width:22px;flex-shrink:0;
+  }
+  body.dragging-active{user-select:none;}
+  body.dragging-active .task-row:not(.dragging){transition:transform .12s;}
+  .task-row .info{flex:1;min-width:0;}
+  .task-row .name{font-weight:600;font-size:14px;}
+  .task-row .dur{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .badge{
+    font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+    padding:4px 8px;border-radius:6px;flex-shrink:0;
+  }
+  .badge.pending{background:var(--amber-dim);color:var(--amber);}
+  .badge.done{background:var(--teal-dim);color:var(--teal);}
+  .icon-btn{
+    background:transparent;border:1px solid var(--line);color:var(--text-muted);
+    width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;font-size:15px;line-height:1;
+  }
+  .icon-btn:hover{border-color:var(--coral);color:var(--coral);}
+  .empty{
+    text-align:center;color:var(--text-muted);font-size:13px;padding:30px 10px;
+  }
+
+  /* ---------- timetable / rail ---------- */
+  .rail-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;}
+  .rail-head .status-line{font-size:13px;color:var(--text-muted);}
+  .rail-head .status-line b{color:var(--text);}
+
+  .active-card{
+    background:linear-gradient(180deg, var(--surface-2), var(--surface));
+    border:1px solid var(--amber-dim);border-radius:16px;
+    padding:22px;margin-bottom:22px;
+    display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+  }
+  .ring-wrap{position:relative;width:112px;height:112px;flex-shrink:0;}
+  .ring-wrap svg{transform:rotate(-90deg);}
+  .ring-bg{fill:none;stroke:var(--line);stroke-width:8;}
+  .ring-fg{fill:none;stroke:var(--amber);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .3s linear, stroke .3s;}
+  .ring-center{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-mono);font-size:20px;font-weight:700;
+  }
+  .active-info{flex:1;min-width:180px;}
+  .active-info .eyebrow{font-size:11px;color:var(--amber);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:6px;}
+  .active-info h3{font-family:var(--font-display);font-size:22px;margin:0 0 6px;font-weight:600;}
+  .active-info .meta{font-size:12px;color:var(--text-muted);font-family:var(--font-mono);}
+  .active-actions{display:flex;gap:8px;flex-direction:column;}
+
+  .rail{position:relative;padding-left:28px;}
+  .rail::before{
+    content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;
+    background:linear-gradient(var(--line), var(--line));
+  }
+  .rail-item{position:relative;padding-bottom:20px;}
+  .rail-item::before{
+    content:"";position:absolute;left:-24px;top:4px;width:12px;height:12px;border-radius:50%;
+    background:var(--surface-2);border:2px solid var(--line);
+  }
+  .rail-item.current::before{border-color:var(--amber);background:var(--amber);}
+  .rail-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+  }
+  .rail-card .time{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);}
+  .rail-card .name{font-weight:600;font-size:14px;margin-top:3px;}
+
+  .all-done{
+    text-align:center;padding:50px 20px;
+  }
+  .all-done .emoji{font-size:40px;}
+  .all-done h3{font-family:var(--font-display);font-size:22px;margin:14px 0 6px;}
+  .all-done p{color:var(--text-muted);font-size:13px;}
+
+  .waiting-banner{
+    background:var(--surface-2);border:1px dashed var(--line);border-radius:12px;
+    padding:16px;text-align:center;margin-bottom:20px;
+  }
+  .waiting-banner .big{font-family:var(--font-mono);font-size:26px;font-weight:700;color:var(--amber);}
+  .waiting-banner .small{font-size:12px;color:var(--text-muted);margin-top:4px;}
+
+  /* ---------- toasts ---------- */
+  .toast-stack{
+    position:fixed;top:18px;right:18px;display:flex;flex-direction:column;gap:12px;
+    z-index:80;width:380px;max-width:calc(100vw - 36px);
+  }
+  .toast{
+    background:var(--surface-2);border:1px solid var(--line);border-left:4px solid var(--amber);
+    border-radius:12px;padding:14px 16px;font-size:14.5px;line-height:1.4;
+    box-shadow:0 10px 30px rgba(0,0,0,0.4);
+    animation:slidein .25s ease;
+    display:flex;align-items:flex-start;gap:10px;
+  }
+  .toast .icon{font-size:18px;line-height:1;flex-shrink:0;margin-top:1px;}
+  .toast .msg{flex:1;font-weight:600;}
+  .toast.teal{border-left-color:var(--teal);}
+  .toast.coral{border-left-color:var(--coral);}
+  .toast b{display:block;font-size:12px;margin-bottom:2px;}
+  /* bigger, harder-to-miss style for the 10/5 minute time reminders */
+  .toast.reminder{
+    padding:18px 20px;border-left-width:6px;border-radius:14px;
+    box-shadow:0 14px 40px rgba(0,0,0,0.5);
+    background:linear-gradient(180deg, var(--surface-2), var(--surface));
+  }
+  .toast.reminder .icon{font-size:26px;}
+  .toast.reminder .msg{font-size:16.5px;font-weight:700;}
+  .toast.reminder .sub{font-size:13px;font-weight:500;color:var(--text-muted);margin-top:3px;}
+  @keyframes slidein{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+  @media (max-width:600px){
+    .toast-stack{right:12px;top:12px;width:calc(100vw - 24px);}
+  }
+
+  /* ---------- modal ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(8,9,13,0.7);backdrop-filter:blur(2px);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:var(--surface);border:1px solid var(--coral);border-radius:16px;
+    padding:26px;max-width:380px;width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+  }
+  .modal .modal-eyebrow{
+    font-size:11px;color:var(--coral);text-transform:uppercase;letter-spacing:.08em;font-weight:700;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .modal h3{font-family:var(--font-display);font-size:19px;margin:10px 0 6px;}
+  .modal p{font-size:13px;color:var(--text-muted);margin:0 0 16px;line-height:1.5;}
+  .modal .extend-row{display:flex;gap:8px;margin-bottom:14px;}
+  .modal .extend-row input{
+    width:80px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:9px;font-size:14px;
+  }
+  .modal .actions{display:flex;gap:8px;}
+  .modal .actions .btn{flex:1;}
+  .countdown-mini{font-family:var(--font-mono);color:var(--text-muted);}
+
+  @media (max-width:600px){
+    .stats{grid-template-columns:1fr;}
+    .form-row{flex-direction:column;align-items:stretch;}
+    .field input[type="text"]{min-width:0;}
+    .active-card{flex-direction:column;text-align:center;}
+    .active-actions{flex-direction:row;}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <h1>Task Timeline</h1>
+    </div>
+    <div class="nav">
+      <button id="navDash" class="active" onclick="showView('dashboard')">Dashboard</button>
+      <button id="navTimeline" onclick="showView('timetable')">Timetable</button>
+      <button id="navCalendar" onclick="showView('calendar')">Calendar</button>
+    </div>
+    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle light / dark">🌙</button>
+  </div>
+
+  <!-- ===================== DASHBOARD VIEW ===================== -->
+  <div id="view-dashboard" class="view active">
+
+    <div id="missedBanner" class="missed-banner" style="display:none;">
+      <div class="missed-text">
+        <b id="missedCount">0</b> task(s) from earlier days weren't finished.
+      </div>
+      <div class="missed-actions">
+        <button class="btn btn-teal" onclick="rescheduleMissedToToday()">Move to today</button>
+        <button class="btn btn-ghost" onclick="dismissMissed()">Dismiss</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat total"><div class="num" id="statTotal">0</div><div class="lbl">Total tasks</div></div>
+      <div class="stat pending"><div class="num" id="statPending">0</div><div class="lbl">Pending</div></div>
+      <div class="stat done"><div class="num" id="statDone">0</div><div class="lbl">Completed</div></div>
+    </div>
+
+    <div class="progress-panel">
+      <div class="progress-card">
+        <div class="ptitle"><span>Today's progress</span><b id="progressLabel">0 / 0</b></div>
+        <div class="bar-track"><div class="bar-fill" id="progressFill" style="width:0%;"></div></div>
+      </div>
+      <div class="progress-card">
+        <div class="ptitle"><span class="xp-level" id="xpLevel">⭐ Level 1</span><b id="xpLabel">0 / 500 XP</b></div>
+        <div class="bar-track"><div class="bar-fill xp" id="xpFill" style="width:0%;"></div></div>
+      </div>
+    </div>
+
+    <div class="stats-panel">
+      <div class="streak-chip">
+        <div class="flame" id="streakFlame">🔥</div>
+        <div>
+          <div class="num" id="streakNum">0</div>
+          <div class="lbl" id="streakLbl">Day streak</div>
+        </div>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-stat"><div class="num" id="statTodayDone">0</div><div class="lbl">Done today</div></div>
+        <div class="mini-stat"><div class="num" id="statWeekDone">0</div><div class="lbl">Done this week</div></div>
+        <div class="mini-stat"><div class="num" id="statAvgTime">—</div><div class="lbl">Avg. time / task</div></div>
+        <div class="mini-stat"><div class="num" id="statBestDay">—</div><div class="lbl">Most productive day</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="dot"></span>Add a task</h2>
+      <div class="form-row">
+        <div class="field">
+          <label for="taskName">Task name</label>
+          <input type="text" id="taskName" placeholder="e.g. Write project brief">
+        </div>
+        <div class="field">
+          <label for="taskDate">Schedule for</label>
+          <input type="date" id="taskDate">
+        </div>
+        <div class="field" id="taskDurationHoursField">
+          <label for="taskHours">Hours</label>
+          <input type="number" id="taskHours" min="0" max="23" value="0">
+        </div>
+        <div class="field" id="taskDurationMinsField">
+          <label for="taskMinutes">Minutes</label>
+          <input type="number" id="taskMinutes" min="0" max="59" value="15">
+        </div>
+        <div class="field" id="taskReminderTimeField" style="display:none;">
+          <label for="taskReminderTime">Remind me at</label>
+          <input type="time" id="taskReminderTime" value="09:00">
+        </div>
+        <div class="field">
+          <label for="taskPriority">Priority</label>
+          <select id="taskPriority">
+            <option value="high">🔴 High</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="low">🟢 Low</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="taskCategory">Category</label>
+          <input type="text" id="taskCategory" list="categoryOptions" placeholder="e.g. DSA">
+          <datalist id="categoryOptions"></datalist>
+        </div>
+        <button class="btn btn-primary" onclick="addTask()">+ Add task</button>
+      </div>
+      <label class="reminder-toggle">
+        <input type="checkbox" id="taskIsReminder" onchange="onReminderToggleChange()">
+        <span>🔔 Set as a reminder instead of a timed task (e.g. "Submit assignment" on a certain date)</span>
+      </label>
+
+      <div class="start-row">
+        <div class="field">
+          <label for="startTime">Queue starts at</label>
+          <input type="time" id="startTime">
+        </div>
+        <button class="btn btn-teal" onclick="beginSchedule()">Begin schedule &amp; open timetable</button>
+        <button class="btn btn-ghost" onclick="openSmartPlanModal()">🤖 Smart plan</button>
+        <span id="scheduleState" class="meta" style="font-size:12px;color:var(--text-muted);"></span>
+      </div>
+    </div>
+
+    <div class="panel" id="reminderPanel" style="display:none;">
+      <h2 style="margin:0 0 12px;"><span class="dot"></span>Reminders for today</h2>
+      <div id="reminderList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="list-head">
+        <h2 style="margin:0;"><span class="dot"></span>Your tasks</h2>
+        <button class="btn btn-danger" onclick="deleteAllTasks()">Delete all</button>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="filterSearch" placeholder="🔍 Search tasks, categories, notes..." oninput="onFilterChange()">
+        <select id="filterStatus" onchange="onFilterChange()">
+          <option value="all">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+        </select>
+        <select id="filterPriority" onchange="onFilterChange()">
+          <option value="all">All priorities</option>
+          <option value="high">🔴 High</option>
+          <option value="medium">🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+        <select id="filterCategory" onchange="onFilterChange()">
+          <option value="all">All categories</option>
+        </select>
+        <button class="btn btn-ghost" onclick="clearFilters()">Clear</button>
+        <button class="btn btn-ghost" onclick="sortTasksByPriority()">⇅ Sort by priority</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin:-6px 0 12px;" id="dragHint">Drag <span style="color:var(--text);">⠿</span> to reorder — the timetable and timer follow this order.</div>
+      <div id="taskList"></div>
+    </div>
+  </div>
+
+  <!-- ===================== TIMETABLE VIEW ===================== -->
+  <div id="view-timetable" class="view">
+    <div class="rail-head">
+      <div class="status-line" id="timetableStatusLine">No schedule running yet.</div>
+      <button class="btn btn-ghost" onclick="showView('dashboard')">← Back to dashboard</button>
+    </div>
+
+    <div id="waitingBanner" class="waiting-banner" style="display:none;">
+      <div class="big" id="waitingCountdown">00:00:00</div>
+      <div class="small">until the queue begins</div>
+    </div>
+
+    <div id="activeCardWrap"></div>
+    <div id="railWrap"></div>
+    <div id="allDoneWrap"></div>
+  </div>
+
+  <!-- ===================== CALENDAR VIEW ===================== -->
+  <div id="view-calendar" class="view">
+    <div class="cal-head">
+      <button class="btn btn-ghost" onclick="calendarShiftMonth(-1)">← Prev</button>
+      <h2 id="calMonthLabel" style="margin:0;font-family:var(--font-display);"></h2>
+      <button class="btn btn-ghost" onclick="calendarShiftMonth(1)">Next →</button>
+    </div>
+    <div class="cal-grid weekday-row" id="calWeekdays"></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="panel" style="margin-top:18px;">
+      <div class="list-head">
+        <h2 id="calSelectedLabel" style="margin:0;"><span class="dot"></span>Tasks</h2>
+        <button class="btn btn-primary" onclick="addTaskForSelectedDay()">+ Add task for this day</button>
+      </div>
+      <div id="calDayTasks"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-eyebrow">
+      <span>Time's up</span>
+      <span class="countdown-mini" id="modalCountdown">15s</span>
+    </div>
+    <h3 id="modalTaskName">Task</h3>
+    <p>The time you set for this task is over. Extend it, or mark it complete and move on.</p>
+    <div class="extend-row">
+      <input type="number" id="extendMinutes" min="1" value="5">
+      <span style="align-self:center;font-size:12px;color:var(--text-muted);">extra minutes</span>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="handleExtend()">Extend time</button>
+      <button class="btn btn-primary" onclick="handleMarkCompleteFromModal()">Mark complete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="planModalOverlay">
+  <div class="modal" style="max-width:440px;border-color:var(--violet);">
+    <div class="modal-eyebrow" style="color:var(--violet);">
+      <span>Smart study planner</span>
+      <button class="icon-btn" style="border:none;" onclick="closePlanModal()">✕</button>
+    </div>
+    <h3>Fit today's tasks into your time</h3>
+    <p>Tell me how much time you actually have. I'll prioritize High → Medium → Low priority tasks and tell you what fits.</p>
+
+    <div id="planInputs">
+      <div class="form-row">
+        <div class="field">
+          <label for="planHours">Available hours</label>
+          <input type="number" id="planHours" min="0" max="23" value="2">
+        </div>
+        <div class="field">
+          <label for="planMinutes">Available minutes</label>
+          <input type="number" id="planMinutes" min="0" max="59" value="0">
+        </div>
+        <div class="field">
+          <label for="planStart">Start time</label>
+          <input type="time" id="planStart">
+        </div>
+      </div>
+      <div class="actions" style="margin-top:16px;">
+        <button class="btn btn-ghost" onclick="closePlanModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="generateSmartPlan()">Generate plan</button>
+      </div>
+    </div>
+
+    <div id="planResult" style="display:none;">
+      <div id="planSummary" style="font-size:13px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;"></div>
+      <div id="planFitList" style="margin-bottom:10px;"></div>
+      <div id="planOverflowWrap"></div>
+      <div class="actions" style="margin-top:16px;">
+        <button class="btn btn-ghost" onclick="closePlanModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmSmartPlan()">Apply plan &amp; begin</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================= STATE ============================= */
+const STORAGE_KEY = 'railTaskManagerState';
+
+let state = loadState();
+
+function defaultState(){
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mm = String(d.getMinutes()).padStart(2,'0');
+  return {
+    tasks: [],           // {id,name,hours,minutes,extendedMinutes,completed,priority,category,notes,paused,pausedRemainingMs,currentTargetEnd,actualStartedAt,notified10,notified5,overtimePopupShown}
+    startTime: `${hh}:${mm}`,
+    queueActive: false,
+    effectiveStartTimestamp: null,
+    allDoneShown: false,
+    xp: 0,
+    theme: 'dark',
+    history: []           // completion log: {date:'YYYY-MM-DD', completedAt, startedAt, priority, plannedMin}
+  };
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    if(!parsed.tasks) return defaultState();
+    // fill in defaults for state saved before these fields existed
+    if(typeof parsed.xp !== 'number') parsed.xp = 0;
+    if(!parsed.theme) parsed.theme = 'dark';
+    if(!Array.isArray(parsed.history)) parsed.history = [];
+    parsed.tasks.forEach(t=>{
+      if(!t.priority) t.priority = 'medium';
+      if(typeof t.category !== 'string') t.category = '';
+      if(typeof t.notes !== 'string') t.notes = '';
+      if(typeof t.paused !== 'boolean') t.paused = false;
+      if(typeof t.pausedRemainingMs !== 'number') t.pausedRemainingMs = null;
+      if(typeof t.xpAwarded !== 'boolean') t.xpAwarded = false;
+      if(typeof t.actualStartedAt !== 'number') t.actualStartedAt = null;
+      if(!t.scheduledDate) t.scheduledDate = dateKey(new Date()); // tasks created before dates existed default to today
+      if(typeof t.isReminder !== 'boolean') t.isReminder = false;
+      if(typeof t.reminderTime !== 'string') t.reminderTime = t.isReminder ? '09:00' : null;
+      if(typeof t.reminderFired !== 'boolean') t.reminderFired = false;
+      if(typeof t.missedDismissed !== 'boolean') t.missedDismissed = false;
+    });
+    return parsed;
+  }catch(e){
+    return defaultState();
+  }
+}
+
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function taskDurationMinutes(t){
+  return (t.hours*60 + t.minutes) + (t.extendedMinutes||0);
+}
+
+function isQueueableToday(t){
+  return !t.completed && !t.isReminder && t.scheduledDate === todayKey();
+}
+
+function formatDuration(mins){
+  const h = Math.floor(mins/60);
+  const m = mins%60;
+  if(h && m) return `${h}h ${m}m`;
+  if(h) return `${h}h`;
+  return `${m}m`;
+}
+
+function formatClock(ts){
+  const d = new Date(ts);
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2,'0');
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12; if(h===0) h = 12;
+  return `${h}:${m} ${ampm}`;
+}
+
+function formatCountdown(ms){
+  if(ms < 0) ms = 0;
+  const totalSec = Math.floor(ms/1000);
+  const h = Math.floor(totalSec/3600);
+  const m = Math.floor((totalSec%3600)/60);
+  const s = totalSec%60;
+  const mm = String(m).padStart(2,'0');
+  const ss = String(s).padStart(2,'0');
+  return h>0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function dateKey(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function todayKey(){
+  return dateKey(new Date());
+}
+
+function parseDateKey(key){
+  const [y,m,d] = key.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function formatDateHuman(key){
+  const d = parseDateKey(key);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+  const cmp = new Date(d); cmp.setHours(0,0,0,0);
+  if(cmp.getTime()===today.getTime()) return 'Today';
+  if(cmp.getTime()===tomorrow.getTime()) return 'Tomorrow';
+  return d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+}
+
+function formatTimeHuman(timeStr){
+  if(!timeStr) return '';
+  const [hh,mm] = timeStr.split(':').map(Number);
+  let h = hh % 12; if(h===0) h = 12;
+  const ampm = hh>=12 ? 'PM':'AM';
+  return `${h}:${String(mm).padStart(2,'0')} ${ampm}`;
+}
+
+function startOfWeek(d){
+  // Monday-start week
+  const day = d.getDay(); // 0=Sun..6=Sat
+  const diff = (day===0 ? -6 : 1) - day;
+  const monday = new Date(d);
+  monday.setDate(d.getDate()+diff);
+  monday.setHours(0,0,0,0);
+  return monday;
+}
+
+/* ============================= VIEW SWITCHING ============================= */
+function showView(name){
+  document.getElementById('view-dashboard').classList.toggle('active', name==='dashboard');
+  document.getElementById('view-timetable').classList.toggle('active', name==='timetable');
+  document.getElementById('view-calendar').classList.toggle('active', name==='calendar');
+  document.getElementById('navDash').classList.toggle('active', name==='dashboard');
+  document.getElementById('navTimeline').classList.toggle('active', name==='timetable');
+  document.getElementById('navCalendar').classList.toggle('active', name==='calendar');
+  renderAll();
+  if(name==='calendar') renderCalendarView();
+}
+
+/* ============================= CALENDAR ============================= */
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WEEKDAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const todayForCal = new Date();
+let calendarViewYear = todayForCal.getFullYear();
+let calendarViewMonth = todayForCal.getMonth(); // 0-indexed
+let selectedCalendarDate = todayKey();
+
+function calendarShiftMonth(delta){
+  calendarViewMonth += delta;
+  if(calendarViewMonth < 0){ calendarViewMonth = 11; calendarViewYear--; }
+  if(calendarViewMonth > 11){ calendarViewMonth = 0; calendarViewYear++; }
+  renderCalendarView();
+}
+
+function renderCalendarView(){
+  document.getElementById('calMonthLabel').textContent = `${MONTH_NAMES[calendarViewMonth]} ${calendarViewYear}`;
+  document.getElementById('calWeekdays').innerHTML = WEEKDAY_NAMES.map(w=>`<div class="cal-weekday">${w}</div>`).join('');
+
+  const firstOfMonth = new Date(calendarViewYear, calendarViewMonth, 1);
+  const startDay = startOfWeek(firstOfMonth); // Monday on/before the 1st
+  const lastOfMonth = new Date(calendarViewYear, calendarViewMonth+1, 0);
+  const endDay = startOfWeek(new Date(lastOfMonth.getTime() + 7*86400000)); // Monday after the last week
+  const totalCells = Math.round((endDay - startDay) / 86400000);
+
+  const today = todayKey();
+  let html = '';
+  for(let i=0;i<totalCells;i++){
+    const cellDate = new Date(startDay);
+    cellDate.setDate(startDay.getDate()+i);
+    const key = dateKey(cellDate);
+    const inMonth = cellDate.getMonth() === calendarViewMonth;
+
+    const scheduled = state.tasks.filter(t=>t.scheduledDate===key && !t.isReminder);
+    const reminders = state.tasks.filter(t=>t.scheduledDate===key && t.isReminder);
+    const completedToday = scheduled.filter(t=>t.completed).length;
+    const pendingToday = scheduled.length - completedToday;
+    const completedFromHistory = state.history.filter(h=>h.date===key).length;
+
+    const dots = scheduled.slice(0,6).map(t=>`<span class="prio-dot ${t.priority||'medium'}" style="width:6px;height:6px;"></span>`).join('');
+
+    html += `<div class="cal-cell${key===today?' today':''}${key===selectedCalendarDate?' selected':''}${inMonth?'':' dim'}"
+      onclick="selectCalendarDay('${key}')" style="${inMonth?'':'opacity:0.4;'}">
+      <div class="cal-daynum">${cellDate.getDate()}</div>
+      <div class="cal-dots">${dots}</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+        ${reminders.length ? `<span class="cal-reminder-mark" title="${reminders.length} reminder${reminders.length===1?'':'s'}">🔔${reminders.length>1?reminders.length:''}</span>` : ''}
+        ${completedFromHistory ? `<span class="cal-done-mark" title="${completedFromHistory} completed">✓${completedFromHistory>1?completedFromHistory:''}</span>` : ''}
+        ${pendingToday>0 ? `<span class="cal-badge pending">${pendingToday} left</span>` : ''}
+      </div>
+    </div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+
+  renderCalendarDayPanel();
+}
+
+function selectCalendarDay(key){
+  selectedCalendarDate = key;
+  renderCalendarView();
+}
+
+function renderCalendarDayPanel(){
+  const key = selectedCalendarDate;
+  const d = parseDateKey(key);
+  document.getElementById('calSelectedLabel').innerHTML =
+    `<span class="dot"></span>${d.toLocaleDateString(undefined,{weekday:'long', month:'long', day:'numeric', year:'numeric'})}`;
+
+  const scheduled = state.tasks.filter(t=>t.scheduledDate===key && !t.isReminder);
+  const reminders = state.tasks.filter(t=>t.scheduledDate===key && t.isReminder);
+  const completedHistory = state.history.filter(h=>h.date===key).sort((a,b)=>a.completedAt-b.completedAt);
+
+  let html = '';
+
+  if(scheduled.length){
+    html += `<div class="cal-section-label">Scheduled tasks</div>`;
+    html += scheduled.map(t=>`
+      <div class="cal-day-row">
+        <span class="prio-dot ${t.priority||'medium'}" title="${PRIORITY_LABEL[t.priority||'medium']} priority"></span>
+        <div class="info">
+          <div class="name">${escapeHtml(t.name)}${t.completed?' ✅':''}</div>
+          <div class="meta">${formatDuration(taskDurationMinutes(t))}${t.category?` · ${escapeHtml(t.category)}`:''}</div>
+        </div>
+        ${!t.completed ? `<button class="icon-btn" title="Mark done" onclick="markComplete(state.tasks.find(x=>x.id==='${t.id}'))">✓</button>` : ''}
+        <button class="icon-btn" title="Delete" onclick="deleteTask('${t.id}')">✕</button>
+      </div>
+    `).join('');
+  }
+
+  if(reminders.length){
+    html += `<div class="cal-section-label">Reminders</div>`;
+    html += reminders.map(t=>`
+      <div class="cal-day-row">
+        <span style="font-size:16px;">${t.completed?'✅':'🔔'}</span>
+        <div class="info">
+          <div class="name">${escapeHtml(t.name)}</div>
+          <div class="meta">${t.completed?'Done':`Reminds at ${formatTimeHuman(t.reminderTime)}`}</div>
+        </div>
+        ${!t.completed ? `<button class="icon-btn" title="Mark done" onclick="markComplete(state.tasks.find(x=>x.id==='${t.id}'))">✓</button>` : ''}
+        <button class="icon-btn" title="Delete" onclick="deleteTask('${t.id}')">✕</button>
+      </div>
+    `).join('');
+  }
+
+  if(completedHistory.length){
+    html += `<div class="cal-section-label">Completed on this day</div>`;
+    html += completedHistory.map(h=>`
+      <div class="cal-day-row">
+        <span class="prio-dot ${h.priority||'medium'}"></span>
+        <div class="info">
+          <div class="name">${escapeHtml(h.name||'Task')}</div>
+          <div class="meta">Completed at ${formatClock(h.completedAt)}${h.category?` · ${escapeHtml(h.category)}`:''}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  if(!html){
+    html = `<div class="empty">Nothing scheduled or completed on this day yet.</div>`;
+  }
+
+  document.getElementById('calDayTasks').innerHTML = html;
+}
+
+function addTaskForSelectedDay(){
+  showView('dashboard');
+  document.getElementById('taskDate').value = selectedCalendarDate;
+  document.getElementById('taskName').focus();
+  showToast(`Ready to add a task for ${formatDateHuman(selectedCalendarDate)}`, 'default');
+}
+
+/* ============================= TASK ACTIONS ============================= */
+const XP_BY_PRIORITY = {high:30, medium:20, low:10};
+
+function onReminderToggleChange(){
+  const isReminder = document.getElementById('taskIsReminder').checked;
+  document.getElementById('taskDurationHoursField').style.display = isReminder ? 'none' : '';
+  document.getElementById('taskDurationMinsField').style.display = isReminder ? 'none' : '';
+  document.getElementById('taskReminderTimeField').style.display = isReminder ? '' : 'none';
+}
+
+function addTask(){
+  const nameEl = document.getElementById('taskName');
+  const hEl = document.getElementById('taskHours');
+  const mEl = document.getElementById('taskMinutes');
+  const prioEl = document.getElementById('taskPriority');
+  const catEl = document.getElementById('taskCategory');
+  const dateEl = document.getElementById('taskDate');
+  const isReminderEl = document.getElementById('taskIsReminder');
+  const reminderTimeEl = document.getElementById('taskReminderTime');
+
+  const name = nameEl.value.trim();
+  const isReminder = isReminderEl.checked;
+  const hours = isReminder ? 0 : Math.max(0, parseInt(hEl.value||'0',10) || 0);
+  const minutes = isReminder ? 0 : Math.max(0, parseInt(mEl.value||'0',10) || 0);
+  const priority = prioEl.value || 'medium';
+  const category = catEl.value.trim();
+  const scheduledDate = dateEl.value || todayKey();
+  const reminderTime = reminderTimeEl.value || '09:00';
+
+  if(!name){ showToast('Give the task a name first.', 'coral'); nameEl.focus(); return; }
+  if(!isReminder && hours===0 && minutes===0){ showToast('Set a duration greater than 0.', 'coral'); return; }
+
+  state.tasks.push({
+    id: Date.now()+'-'+Math.random().toString(36).slice(2,7),
+    name, hours, minutes,
+    priority, category, notes:'',
+    scheduledDate,
+    isReminder,
+    reminderTime: isReminder ? reminderTime : null,
+    reminderFired:false,
+    missedDismissed:false,
+    extendedMinutes:0,
+    completed:false,
+    paused:false,
+    pausedRemainingMs:null,
+    currentTargetEnd:null,
+    actualStartedAt:null,
+    notified10:false,
+    notified5:false,
+    overtimePopupShown:false,
+    xpAwarded:false
+  });
+  saveState();
+  nameEl.value=''; hEl.value=0; mEl.value=15; prioEl.value='medium'; catEl.value='';
+  dateEl.value = todayKey(); isReminderEl.checked = false; reminderTimeEl.value = '09:00';
+  onReminderToggleChange();
+  renderAll();
+  if(isReminder){
+    showToast(`Reminder set for ${formatDateHuman(scheduledDate)} at ${formatTimeHuman(reminderTime)}`, 'default', {icon:'🔔'});
+  } else {
+    showToast(`Added "${name}" for ${formatDateHuman(scheduledDate)} — ${formatDuration(hours*60+minutes)}`, 'default');
+  }
+}
+
+function deleteTask(id){
+  const t = state.tasks.find(x=>x.id===id);
+  state.tasks = state.tasks.filter(x=>x.id!==id);
+  saveState();
+  renderAll();
+  if(t) showToast(`Deleted "${t.name}"`, 'coral');
+}
+
+function deleteAllTasks(){
+  if(state.tasks.length===0) return;
+  if(!confirm('Delete all tasks? This cannot be undone.')) return;
+  state.tasks = [];
+  state.queueActive = false;
+  state.effectiveStartTimestamp = null;
+  state.allDoneShown = false;
+  saveState();
+  renderAll();
+  showToast('All tasks deleted', 'coral');
+}
+
+function markComplete(task){
+  if(!task) return;
+  task.completed = true;
+  task.currentTargetEnd = null;
+  task.paused = false;
+  task.pausedRemainingMs = null;
+  if(!task.xpAwarded){
+    const gained = XP_BY_PRIORITY[task.priority] || XP_BY_PRIORITY.medium;
+    state.xp = (state.xp||0) + gained;
+    task.xpAwarded = true;
+  }
+  const now = Date.now();
+  state.history.push({
+    id: task.id,
+    name: task.name,
+    category: task.category || '',
+    date: dateKey(new Date(now)),
+    completedAt: now,
+    startedAt: task.actualStartedAt || null,
+    priority: task.priority,
+    plannedMin: taskDurationMinutes(task)
+  });
+  if(state.history.length > 500) state.history = state.history.slice(-500); // cap the log
+  saveState();
+  renderAll();
+  if(document.getElementById('view-calendar').classList.contains('active')) renderCalendarView();
+  showToast(`"${task.name}" marked complete`, 'teal');
+}
+
+function togglePause(id){
+  const t = state.tasks.find(x=>x.id===id);
+  if(!t || t.completed) return;
+  if(t.paused){
+    // resume: pick the countdown back up from where it was frozen
+    t.currentTargetEnd = Date.now() + (t.pausedRemainingMs||0);
+    t.paused = false;
+    t.pausedRemainingMs = null;
+    saveState();
+    showToast(`Resumed "${t.name}"`, 'default', {icon:'▶️'});
+  } else {
+    if(t.currentTargetEnd === null) return; // not started yet, nothing to pause
+    t.pausedRemainingMs = Math.max(t.currentTargetEnd - Date.now(), 0);
+    t.paused = true;
+    saveState();
+    showToast(`Paused "${t.name}"`, 'default', {icon:'⏸️'});
+  }
+  renderAll();
+  tick();
+}
+
+/* ============================= SMART PLAN ============================= */
+const PRIORITY_WEIGHT = {high:0, medium:1, low:2};
+let smartPlanFitIds = [];
+let smartPlanOverflowIds = [];
+let smartPlanStartTime = null;
+
+function nowTimeString(){
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function openSmartPlanModal(){
+  const pending = state.tasks.filter(isQueueableToday);
+  if(pending.length===0){
+    showToast('Add at least one pending task scheduled for today first.', 'coral');
+    return;
+  }
+  document.getElementById('planHours').value = 2;
+  document.getElementById('planMinutes').value = 0;
+  document.getElementById('planStart').value = state.startTime || nowTimeString();
+  document.getElementById('planInputs').style.display = '';
+  document.getElementById('planResult').style.display = 'none';
+  document.getElementById('planModalOverlay').classList.add('show');
+}
+
+function closePlanModal(){
+  document.getElementById('planModalOverlay').classList.remove('show');
+}
+
+function generateSmartPlan(){
+  const h = Math.max(0, parseInt(document.getElementById('planHours').value||'0',10) || 0);
+  const m = Math.max(0, parseInt(document.getElementById('planMinutes').value||'0',10) || 0);
+  const availableMinutes = h*60 + m;
+  if(availableMinutes <= 0){
+    showToast('Enter how much time you actually have.', 'coral');
+    return;
+  }
+  const startStr = document.getElementById('planStart').value || nowTimeString();
+  smartPlanStartTime = startStr;
+
+  const pending = state.tasks.filter(isQueueableToday);
+  const byPriority = pending.map((t,i)=>({t,i}))
+    .sort((a,b)=> (PRIORITY_WEIGHT[a.t.priority]??1) - (PRIORITY_WEIGHT[b.t.priority]??1) || a.i-b.i)
+    .map(x=>x.t);
+
+  let minutesLeft = availableMinutes;
+  const fit = [];
+  const overflow = [];
+  byPriority.forEach(t=>{
+    const dur = taskDurationMinutes(t);
+    if(dur <= minutesLeft){
+      fit.push(t);
+      minutesLeft -= dur;
+    } else {
+      overflow.push(t);
+    }
+  });
+
+  smartPlanFitIds = fit.map(t=>t.id);
+  smartPlanOverflowIds = overflow.map(t=>t.id);
+
+  // build a clock-time preview for the tasks that fit, in the order they'll actually run
+  const [sh, sm] = startStr.split(':').map(Number);
+  const startDate = new Date();
+  startDate.setHours(sh, sm, 0, 0);
+  let cursor = startDate.getTime();
+  const fitRows = fit.map(t=>{
+    const dur = taskDurationMinutes(t);
+    const rowStart = cursor;
+    const rowEnd = cursor + dur*60000;
+    cursor = rowEnd;
+    return {t, dur, rowStart, rowEnd};
+  });
+
+  const usedMinutes = availableMinutes - minutesLeft;
+  document.getElementById('planSummary').innerHTML =
+    `You have <b>${formatDuration(availableMinutes)}</b> starting at <b>${formatClock(startDate.getTime())}</b>. ` +
+    `<b>${fit.length} of ${pending.length}</b> task${pending.length===1?'':'s'} fit` +
+    (fit.length ? ` (using ${formatDuration(usedMinutes)}, ${formatDuration(minutesLeft)} to spare).` : '.');
+
+  document.getElementById('planFitList').innerHTML = fitRows.length ? fitRows.map(r=>`
+    <div class="task-row" style="cursor:default;">
+      <span class="prio-dot ${r.t.priority}" title="${PRIORITY_LABEL[r.t.priority]} priority"></span>
+      <div class="info">
+        <div class="name">${escapeHtml(r.t.name)}</div>
+        <div class="dur">${formatClock(r.rowStart)} – ${formatClock(r.rowEnd)} · ${formatDuration(r.dur)}</div>
+      </div>
+    </div>
+  `).join('') : `<div style="font-size:13px;color:var(--text-muted);">Nothing fits in that window — try adding more time.</div>`;
+
+  document.getElementById('planOverflowWrap').innerHTML = overflow.length ? `
+    <div style="font-size:12px;color:var(--text-muted);margin:10px 0 6px;">Won't fit today — will queue after, running over your window:</div>
+    ${overflow.map(t=>`
+      <div class="task-row" style="cursor:default;opacity:0.7;border-style:dashed;">
+        <span class="prio-dot ${t.priority}" title="${PRIORITY_LABEL[t.priority]} priority"></span>
+        <div class="info">
+          <div class="name">${escapeHtml(t.name)}</div>
+          <div class="dur">${formatDuration(taskDurationMinutes(t))}</div>
+        </div>
+      </div>
+    `).join('')}
+  ` : '';
+
+  document.getElementById('planInputs').style.display = 'none';
+  document.getElementById('planResult').style.display = '';
+}
+
+function confirmSmartPlan(){
+  if(smartPlanFitIds.length===0 && smartPlanOverflowIds.length===0){
+    closePlanModal();
+    return;
+  }
+  const byId = {};
+  state.tasks.forEach(t=>{ byId[t.id] = t; });
+  const completed = state.tasks.filter(t=>t.completed);
+  const orderedPending = [...smartPlanFitIds, ...smartPlanOverflowIds].map(id=>byId[id]).filter(Boolean);
+  state.tasks = [...orderedPending, ...completed];
+  state.startTime = smartPlanStartTime || state.startTime;
+  document.getElementById('startTime').value = state.startTime;
+  saveState();
+  closePlanModal();
+  showToast('Smart plan applied — starting schedule', 'default', {icon:'🤖'});
+  beginSchedule();
+}
+
+function beginSchedule(){
+  if(state.tasks.length===0){
+    showToast('Add at least one task first.', 'coral');
+    showView('dashboard');
+    return;
+  }
+  const timeStr = document.getElementById('startTime').value || state.startTime;
+  state.startTime = timeStr;
+
+  const [hh, mm] = timeStr.split(':').map(Number);
+  const startDate = new Date();
+  startDate.setHours(hh, mm, 0, 0);
+
+  const now = Date.now();
+  state.effectiveStartTimestamp = startDate.getTime() > now ? startDate.getTime() : now;
+  state.queueActive = true;
+  state.allDoneShown = false;
+  // reset per-task runtime flags
+  state.tasks.forEach(t=>{
+    t.currentTargetEnd = null;
+    t.notified10 = false;
+    t.notified5 = false;
+    t.overtimePopupShown = false;
+    t.paused = false;
+    t.pausedRemainingMs = null;
+  });
+  saveState();
+  showView('timetable');
+  tick();
+}
+
+/* ============================= MODAL (overtime) ============================= */
+let modalTaskId = null;
+let modalDismissInterval = null;
+let modalSecondsLeft = 15;
+
+function openOvertimeModal(task){
+  modalTaskId = task.id;
+  document.getElementById('modalTaskName').textContent = task.name;
+  document.getElementById('extendMinutes').value = 5;
+  document.getElementById('modalOverlay').classList.add('show');
+  modalSecondsLeft = 15;
+  document.getElementById('modalCountdown').textContent = modalSecondsLeft+'s';
+  clearInterval(modalDismissInterval);
+  modalDismissInterval = setInterval(()=>{
+    modalSecondsLeft--;
+    document.getElementById('modalCountdown').textContent = Math.max(modalSecondsLeft,0)+'s';
+    if(modalSecondsLeft<=0){
+      clearInterval(modalDismissInterval);
+      // auto action: mark complete and move on
+      const t = state.tasks.find(x=>x.id===modalTaskId);
+      closeModal();
+      if(t && !t.completed) markComplete(t);
+    }
+  }, 1000);
+}
+
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('show');
+  clearInterval(modalDismissInterval);
+  modalTaskId = null;
+}
+
+function handleExtend(){
+  const t = state.tasks.find(x=>x.id===modalTaskId);
+  if(!t){ closeModal(); return; }
+  const extra = Math.max(1, parseInt(document.getElementById('extendMinutes').value||'5',10) || 5);
+  t.extendedMinutes = (t.extendedMinutes||0) + extra;
+  t.currentTargetEnd = Date.now() + extra*60000;
+  t.overtimePopupShown = false;
+  saveState();
+  closeModal();
+  renderAll();
+  showToast(`Extended "${t.name}" by ${extra}m`, 'default');
+}
+
+function handleMarkCompleteFromModal(){
+  const t = state.tasks.find(x=>x.id===modalTaskId);
+  closeModal();
+  if(t) markComplete(t);
+}
+
+/* ============================= TOASTS ============================= */
+function showToast(msg, kind, opts){
+  opts = opts || {};
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  const isReminder = !!opts.reminder;
+  el.className = 'toast' + (kind && kind!=='default' ? ' '+kind : '') + (isReminder ? ' reminder' : '');
+  el.innerHTML = `
+    <div class="icon">${opts.icon || 'ℹ️'}</div>
+    <div>
+      <div class="msg">${msg}</div>
+      ${opts.sub ? `<div class="sub">${opts.sub}</div>` : ''}
+    </div>
+  `;
+  stack.appendChild(el);
+  const life = isReminder ? 9000 : 6000;
+  setTimeout(()=>{
+    el.style.transition = 'opacity .3s, transform .3s';
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(20px)';
+    setTimeout(()=>el.remove(), 300);
+  }, life);
+}
+
+/* ============================= TICK / TIMER ENGINE ============================= */
+function tick(){
+  if(!state.queueActive){
+    renderTimetableWaiting();
+    return;
+  }
+  const now = Date.now();
+
+  if(now < state.effectiveStartTimestamp){
+    renderWaitingForStart(now);
+    renderDashboardStats();
+    return;
+  }
+
+  const pending = state.tasks.filter(isQueueableToday);
+  if(pending.length===0){
+    if(!state.allDoneShown){
+      state.allDoneShown = true;
+      state.queueActive = false;
+      saveState();
+      showAllDonePopup();
+      showToast('All tasks are completed! 🎉', 'teal');
+    }
+    renderAll();
+    return;
+  }
+
+  const current = pending[0];
+  if(current.currentTargetEnd === null && !current.paused){
+    current.currentTargetEnd = now + taskDurationMinutes(current)*60000;
+    if(current.actualStartedAt === null) current.actualStartedAt = now;
+    current.notified10 = false;
+    current.notified5 = false;
+    current.overtimePopupShown = false;
+    saveState();
+  }
+
+  if(!current.paused){
+    const remainingMs = current.currentTargetEnd - now;
+
+    if(remainingMs <= 10*60000 && remainingMs > 9.5*60000 && !current.notified10){
+      current.notified10 = true;
+      showToast(`10 minutes left`, 'default', {reminder:true, icon:'⏰', sub:`"${current.name}" is due at ${formatClock(current.currentTargetEnd)}`});
+      saveState();
+    }
+    if(remainingMs <= 5*60000 && remainingMs > 4.5*60000 && !current.notified5){
+      current.notified5 = true;
+      showToast(`5 minutes left`, 'coral', {reminder:true, icon:'⏳', sub:`"${current.name}" is due at ${formatClock(current.currentTargetEnd)}`});
+      saveState();
+    }
+    if(remainingMs <= 0 && !current.overtimePopupShown){
+      current.overtimePopupShown = true;
+      saveState();
+      openOvertimeModal(current);
+    }
+  }
+
+  renderTimetableRunning(current, pending, now);
+  renderDashboardStats(); // keep dashboard numbers live too
+}
+
+let allDonePopupShown = false;
+function showAllDonePopup(){
+  if(allDonePopupShown) return;
+  allDonePopupShown = true;
+  document.getElementById('modalTaskName').textContent = 'All tasks completed';
+  document.querySelector('#modalOverlay .modal p').textContent = 'Nice work — every task in your queue has been finished.';
+  document.querySelector('#modalOverlay .extend-row').style.display = 'none';
+  document.querySelector('#modalOverlay .actions').innerHTML = `<button class="btn btn-primary" style="flex:1;" onclick="closeModal()">Done</button>`;
+  document.querySelector('#modalOverlay .modal-eyebrow span:first-child').textContent = 'All clear';
+  document.getElementById('modalCountdown').style.display='none';
+  document.getElementById('modalOverlay').classList.add('show');
+  setTimeout(()=>{
+    if(document.getElementById('modalOverlay').classList.contains('show')) closeModal();
+  }, 15000);
+}
+
+/* ============================= RENDER ============================= */
+function renderAll(){
+  renderDashboardStats();
+  renderTaskList();
+  renderReminderList();
+  document.getElementById('startTime').value = state.startTime;
+  document.getElementById('scheduleState').textContent = state.queueActive ? 'Schedule is running' : '';
+  if(document.getElementById('view-timetable').classList.contains('active')){
+    if(!state.queueActive) renderTimetableWaiting();
+  }
+}
+
+function renderReminderList(){
+  const panel = document.getElementById('reminderPanel');
+  const wrap = document.getElementById('reminderList');
+  const todays = state.tasks.filter(t=>t.isReminder && t.scheduledDate===todayKey());
+  if(todays.length===0){
+    panel.style.display = 'none';
+    return;
+  }
+  panel.style.display = '';
+  wrap.innerHTML = todays.map(t=>`
+    <div class="cal-day-row">
+      <span style="font-size:16px;">${t.completed ? '✅' : '🔔'}</span>
+      <div class="info">
+        <div class="name">${escapeHtml(t.name)}</div>
+        <div class="meta">${t.completed ? 'Done' : `Reminds at ${formatTimeHuman(t.reminderTime)}`}${t.category?` · ${escapeHtml(t.category)}`:''}</div>
+      </div>
+      ${!t.completed ? `<button class="icon-btn" title="Mark done" onclick="markComplete(state.tasks.find(x=>x.id==='${t.id}'))">✓</button>` : ''}
+      <button class="icon-btn" title="Delete" onclick="deleteTask('${t.id}')">✕</button>
+    </div>
+  `).join('');
+}
+
+/* ============================= REMINDER ENGINE ============================= */
+function checkReminders(){
+  const now = Date.now();
+  const today = todayKey();
+  let firedAny = false;
+  state.tasks.forEach(t=>{
+    if(!t.isReminder || t.completed || t.reminderFired) return;
+    if(t.scheduledDate !== today) return;
+    const [hh,mm] = (t.reminderTime||'09:00').split(':').map(Number);
+    const due = new Date();
+    due.setHours(hh, mm, 0, 0);
+    if(now >= due.getTime()){
+      t.reminderFired = true;
+      firedAny = true;
+      showReminderPopup(t);
+      showToast(`Reminder: ${t.name}`, 'default', {reminder:true, icon:'🔔', sub:`Scheduled for today at ${formatTimeHuman(t.reminderTime)}`});
+    }
+  });
+  if(firedAny){ saveState(); renderAll(); }
+}
+
+function showReminderPopup(task){
+  document.getElementById('modalTaskName').textContent = task.name;
+  document.querySelector('#modalOverlay .modal p').textContent =
+    `This was scheduled as a reminder for today at ${formatTimeHuman(task.reminderTime)}.`;
+  document.querySelector('#modalOverlay .extend-row').style.display = 'none';
+  document.querySelector('#modalOverlay .actions').innerHTML = `
+    <button class="btn btn-teal" style="flex:1;" onclick="markComplete(state.tasks.find(x=>x.id==='${task.id}')); closeModal();">✓ Mark done</button>
+    <button class="btn btn-ghost" style="flex:1;" onclick="closeModal();">Dismiss</button>
+  `;
+  document.querySelector('#modalOverlay .modal-eyebrow span:first-child').textContent = 'Reminder';
+  document.getElementById('modalCountdown').style.display = 'none';
+  document.getElementById('modalOverlay').classList.add('show');
+  setTimeout(()=>{
+    if(document.getElementById('modalOverlay').classList.contains('show')) closeModal();
+  }, 15000);
+}
+
+function renderDashboardStats(){
+  const todays = state.tasks.filter(t=>t.scheduledDate===todayKey() && !t.isReminder);
+  const total = todays.length;
+  const done = todays.filter(t=>t.completed).length;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statPending').textContent = total-done;
+  document.getElementById('statDone').textContent = done;
+
+  // progress bar
+  const pct = total>0 ? Math.round((done/total)*100) : 0;
+  document.getElementById('progressLabel').textContent = `${done} / ${total}`;
+  document.getElementById('progressFill').style.width = pct+'%';
+
+  // xp / level
+  const xp = state.xp||0;
+  const XP_PER_LEVEL = 500;
+  const level = Math.floor(xp/XP_PER_LEVEL)+1;
+  const xpIntoLevel = xp % XP_PER_LEVEL;
+  document.getElementById('xpLevel').textContent = `⭐ Level ${level}`;
+  document.getElementById('xpLabel').textContent = `${xpIntoLevel} / ${XP_PER_LEVEL} XP`;
+  document.getElementById('xpFill').style.width = Math.round((xpIntoLevel/XP_PER_LEVEL)*100)+'%';
+
+  renderProductivityStats();
+}
+
+/* ============================= STREAK / PRODUCTIVITY STATS ============================= */
+function computeStreak(){
+  const days = new Set(state.history.map(h=>h.date));
+  let cursor = new Date();
+  // if nothing's been finished yet today, that's fine — check from yesterday
+  // backwards so an in-progress day doesn't wrongly reset the streak to 0
+  if(!days.has(dateKey(cursor))) cursor.setDate(cursor.getDate()-1);
+  let streak = 0;
+  while(days.has(dateKey(cursor))){
+    streak++;
+    cursor.setDate(cursor.getDate()-1);
+  }
+  return streak;
+}
+
+function renderProductivityStats(){
+  const history = state.history || [];
+  const today = dateKey(new Date());
+  const weekStart = startOfWeek(new Date());
+
+  const doneToday = history.filter(h=>h.date===today).length;
+  const doneWeek = history.filter(h=>{
+    const [y,m,d] = h.date.split('-').map(Number);
+    return new Date(y, m-1, d).getTime() >= weekStart.getTime();
+  }).length;
+
+  const withTiming = history.filter(h=>h.startedAt);
+  let avgLabel = '—';
+  if(withTiming.length){
+    const avgMs = withTiming.reduce((sum,h)=> sum + Math.max(0, h.completedAt - h.startedAt), 0) / withTiming.length;
+    avgLabel = formatDuration(Math.max(1, Math.round(avgMs/60000)));
+  }
+
+  let bestDayLabel = '—';
+  if(history.length){
+    const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const counts = {};
+    history.forEach(h=>{
+      const [y,m,d] = h.date.split('-').map(Number);
+      const wd = new Date(y, m-1, d).getDay();
+      counts[wd] = (counts[wd]||0)+1;
+    });
+    const bestWd = Object.keys(counts).reduce((a,b)=> counts[a]>=counts[b] ? a : b);
+    bestDayLabel = WEEKDAYS[bestWd];
+  }
+
+  const streak = computeStreak();
+  document.getElementById('streakNum').textContent = streak;
+  document.getElementById('streakLbl').textContent = streak===1 ? 'Day streak' : 'Day streak';
+  document.getElementById('streakFlame').style.opacity = streak>0 ? '1' : '0.35';
+  document.getElementById('statTodayDone').textContent = doneToday;
+  document.getElementById('statWeekDone').textContent = doneWeek;
+  document.getElementById('statAvgTime').textContent = avgLabel;
+  document.getElementById('statBestDay').textContent = bestDayLabel;
+}
+
+/* ============================= FILTERS ============================= */
+let uiFilters = { search:'', status:'all', priority:'all', category:'all' };
+
+function onFilterChange(){
+  uiFilters.search = document.getElementById('filterSearch').value.trim().toLowerCase();
+  uiFilters.status = document.getElementById('filterStatus').value;
+  uiFilters.priority = document.getElementById('filterPriority').value;
+  uiFilters.category = document.getElementById('filterCategory').value;
+  renderTaskList();
+}
+
+function clearFilters(){
+  uiFilters = { search:'', status:'all', priority:'all', category:'all' };
+  document.getElementById('filterSearch').value = '';
+  document.getElementById('filterStatus').value = 'all';
+  document.getElementById('filterPriority').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  renderTaskList();
+}
+
+function isFilteringActive(){
+  return !!(uiFilters.search || uiFilters.status!=='all' || uiFilters.priority!=='all' || uiFilters.category!=='all');
+}
+
+function taskMatchesFilters(t){
+  if(t.isReminder) return false; // reminders show in their own section, not the timed task list
+  if(t.scheduledDate !== todayKey()) return false; // dashboard only ever shows today's tasks
+  if(uiFilters.status==='pending' && t.completed) return false;
+  if(uiFilters.status==='completed' && !t.completed) return false;
+  if(uiFilters.priority!=='all' && (t.priority||'medium')!==uiFilters.priority) return false;
+  if(uiFilters.category!=='all' && (t.category||'')!==uiFilters.category) return false;
+  if(uiFilters.search){
+    const hay = `${t.name} ${t.category||''} ${t.notes||''}`.toLowerCase();
+    if(!hay.includes(uiFilters.search)) return false;
+  }
+  return true;
+}
+
+const PRIORITY_LABEL = {high:'🔴 High', medium:'🟡 Medium', low:'🟢 Low'};
+
+function renderTaskList(){
+  const wrap = document.getElementById('taskList');
+
+  // keep the category filter dropdown in sync with categories actually in use
+  const categories = [...new Set(state.tasks.map(t=>t.category).filter(Boolean))].sort();
+  const catFilterEl = document.getElementById('filterCategory');
+  const prevCatValue = catFilterEl.value;
+  catFilterEl.innerHTML = `<option value="all">All categories</option>` +
+    categories.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  catFilterEl.value = categories.includes(prevCatValue) ? prevCatValue : 'all';
+  uiFilters.category = catFilterEl.value;
+  document.getElementById('categoryOptions').innerHTML = categories.map(c=>`<option value="${escapeHtml(c)}">`).join('');
+
+  if(state.tasks.length===0){
+    wrap.innerHTML = `<div class="empty">No tasks yet — add your first one above.</div>`;
+    document.getElementById('dragHint').style.display = 'block';
+    return;
+  }
+
+  const filtered = isFilteringActive();
+  document.getElementById('dragHint').style.display = filtered ? 'none' : 'block';
+  document.getElementById('dragHint').textContent = filtered
+    ? ''
+    : 'Drag ⠿ to reorder — the timetable and timer follow this order.';
+
+  const visible = state.tasks.filter(taskMatchesFilters);
+
+  if(visible.length===0){
+    wrap.innerHTML = `<div class="empty">No tasks match your filters. <button class="btn btn-ghost" style="margin-top:8px;" onclick="clearFilters()">Clear filters</button></div>`;
+    return;
+  }
+
+  wrap.innerHTML = visible.map((t,i)=>{
+    const prio = t.priority || 'medium';
+    const hasNote = !!(t.notes && t.notes.trim());
+    return `
+    <div class="task-row" data-id="${t.id}">
+      ${filtered
+        ? `<div class="idx" title="Clear filters to drag-reorder">🔒</div>`
+        : `<div class="drag-handle" title="Drag to reorder">⠿</div><div class="idx">${String(i+1).padStart(2,'0')}</div>`}
+      <span class="prio-dot ${prio}" title="${PRIORITY_LABEL[prio]} priority"></span>
+      <div class="info">
+        <div class="name">${escapeHtml(t.name)}</div>
+        <div class="dur">${formatDuration(t.hours*60+t.minutes+(t.extendedMinutes||0))}${t.extendedMinutes?` (incl. +${t.extendedMinutes}m extended)`:''}${t.paused?' · ⏸ paused':''}</div>
+      </div>
+      ${t.category ? `<span class="cat-pill">${escapeHtml(t.category)}</span>` : ''}
+      <span class="badge ${t.completed?'done':'pending'}">${t.completed?'Done':'Pending'}</span>
+      <button class="note-toggle ${hasNote?'has-note':''}" title="${hasNote?'Edit note':'Add note'}" onclick="toggleNoteEditor('${t.id}')">📝</button>
+      <button class="icon-btn" title="Delete task" onclick="deleteTask('${t.id}')">✕</button>
+      <div class="note-edit" id="note-${t.id}">
+        <textarea placeholder="Add a note for this task..." onchange="updateTaskNotes('${t.id}', this.value)">${escapeHtml(t.notes||'')}</textarea>
+      </div>
+    </div>
+  `;}).join('');
+  attachDragHandlers();
+}
+
+let openNoteId = null;
+function toggleNoteEditor(id){
+  if(openNoteId && openNoteId!==id){
+    const prev = document.getElementById('note-'+openNoteId);
+    if(prev) prev.classList.remove('open');
+  }
+  const el = document.getElementById('note-'+id);
+  if(!el) return;
+  const willOpen = !el.classList.contains('open');
+  el.classList.toggle('open', willOpen);
+  openNoteId = willOpen ? id : null;
+  if(willOpen) el.querySelector('textarea').focus();
+}
+
+function updateTaskNotes(id, value){
+  const t = state.tasks.find(x=>x.id===id);
+  if(!t) return;
+  t.notes = value.trim();
+  saveState();
+  renderTaskList(); // refresh the note icon's "has note" state without losing scroll
+}
+
+/* ============================= DRAG TO REORDER ============================= */
+let dragEl = null;
+
+function attachDragHandlers(){
+  document.querySelectorAll('#taskList .drag-handle').forEach(handle=>{
+    handle.onpointerdown = onDragHandleDown;
+  });
+}
+
+function onDragHandleDown(e){
+  const row = e.currentTarget.closest('.task-row');
+  if(!row) return;
+  e.preventDefault();
+  dragEl = row;
+  row.classList.add('dragging');
+  document.body.classList.add('dragging-active');
+  document.addEventListener('pointermove', onDragMove);
+  document.addEventListener('pointerup', onDragUp);
+  document.addEventListener('pointercancel', onDragUp);
+}
+
+function onDragMove(e){
+  if(!dragEl) return;
+  e.preventDefault();
+  const listEl = document.getElementById('taskList');
+  const overEl = document.elementFromPoint(e.clientX, e.clientY);
+  const overRow = overEl ? overEl.closest('.task-row') : null;
+  if(overRow && overRow !== dragEl && listEl.contains(overRow)){
+    const rect = overRow.getBoundingClientRect();
+    const before = (e.clientY - rect.top) < rect.height / 2;
+    listEl.insertBefore(dragEl, before ? overRow : overRow.nextSibling);
+  }
+  // auto-scroll the page when dragging near the top/bottom edge
+  const edge = 70;
+  if(e.clientY < edge) window.scrollBy(0, -14);
+  else if(e.clientY > window.innerHeight - edge) window.scrollBy(0, 14);
+}
+
+function onDragUp(){
+  if(!dragEl) return;
+  dragEl.classList.remove('dragging');
+  document.body.classList.remove('dragging-active');
+  document.removeEventListener('pointermove', onDragMove);
+  document.removeEventListener('pointerup', onDragUp);
+  document.removeEventListener('pointercancel', onDragUp);
+
+  // commit the new DOM order back into state.tasks
+  const newOrderIds = Array.from(document.getElementById('taskList').querySelectorAll('.task-row')).map(r=>r.dataset.id);
+  const byId = {};
+  state.tasks.forEach(t=>{ byId[t.id] = t; });
+  const reordered = newOrderIds.map(id=>byId[id]).filter(Boolean);
+  const changed = reordered.some((t,i)=>state.tasks[i] && state.tasks[i].id !== t.id);
+  state.tasks = reordered;
+
+  dragEl = null;
+  finishReorder(changed);
+}
+
+// shared by drag-reorder and "sort by priority": commits a new task order,
+// and if the schedule is already running, re-syncs the timer engine to it —
+// whichever pending task now sits first picks up a fresh full-duration
+// countdown, and the rest fall back in line behind it.
+function finishReorder(changed){
+  if(changed && state.queueActive){
+    state.tasks.filter(isQueueableToday).forEach(t=>{
+      t.currentTargetEnd = null;
+      t.notified10 = false;
+      t.notified5 = false;
+      t.overtimePopupShown = false;
+      t.paused = false;
+      t.pausedRemainingMs = null;
+    });
+    if(document.getElementById('modalOverlay').classList.contains('show')) closeModal();
+  }
+  saveState();
+  renderAll();
+  if(state.queueActive) tick();
+  if(changed){
+    showToast('Task order updated', 'default', {icon:'↕️', sub: state.queueActive ? 'The timetable and timer now follow the new order.' : ''});
+  }
+}
+
+function sortTasksByPriority(){
+  const rank = {high:0, medium:1, low:2};
+  const before = state.tasks.map(t=>t.id).join(',');
+  // stable sort: keeps relative order within the same priority tier
+  state.tasks = state.tasks
+    .map((t,i)=>({t,i}))
+    .sort((a,b)=> (rank[a.t.priority]??1) - (rank[b.t.priority]??1) || a.i-b.i)
+    .map(x=>x.t);
+  const changed = state.tasks.map(t=>t.id).join(',') !== before;
+  finishReorder(changed);
+}
+
+function renderTimetableWaiting(){
+  document.getElementById('waitingBanner').style.display='none';
+  document.getElementById('activeCardWrap').innerHTML='';
+  document.getElementById('allDoneWrap').innerHTML='';
+
+  const line = document.getElementById('timetableStatusLine');
+  if(state.tasks.length===0){
+    line.innerHTML = `No tasks yet. Add some on the dashboard.`;
+    document.getElementById('railWrap').innerHTML='';
+    return;
+  }
+  if(!state.queueActive && !state.allDoneShown){
+    line.innerHTML = `Preview only — set a start time and click <b>Begin schedule</b> on the dashboard.`;
+  } else if(state.allDoneShown){
+    line.innerHTML = `Queue finished.`;
+  }
+  renderPreviewRail();
+}
+
+function renderPreviewRail(){
+  const wrap = document.getElementById('railWrap');
+  const pending = state.tasks.filter(isQueueableToday);
+  if(pending.length===0){
+    wrap.innerHTML='';
+    return;
+  }
+  const [hh,mm] = (state.startTime||'00:00').split(':').map(Number);
+  let cursor = new Date();
+  cursor.setHours(hh,mm,0,0);
+  let cursorTs = cursor.getTime();
+
+  wrap.innerHTML = `<div class="rail">` + pending.map((t,i)=>{
+    const dur = taskDurationMinutes(t)*60000;
+    const start = cursorTs;
+    const end = cursorTs + dur;
+    cursorTs = end;
+    return `
+      <div class="rail-item ${i===0?'current':''}">
+        <div class="rail-card">
+          <div class="time">${formatClock(start)} → ${formatClock(end)} · ${formatDuration(taskDurationMinutes(t))}</div>
+          <div class="name">${escapeHtml(t.name)}</div>
+        </div>
+      </div>
+    `;
+  }).join('') + `</div>`;
+}
+
+function renderTimetableWaitingCountdown(){
+  // kept as a no-op shim for backward compatibility; the waiting phase is
+  // now fully handled inside tick() -> renderWaitingForStart()
+}
+
+function renderWaitingForStart(now){
+  document.getElementById('activeCardWrap').innerHTML = '';
+  document.getElementById('allDoneWrap').innerHTML = '';
+
+  const msLeft = state.effectiveStartTimestamp - now;
+  const banner = document.getElementById('waitingBanner');
+  banner.style.display = 'block';
+  document.getElementById('waitingCountdown').textContent = formatCountdown(msLeft);
+
+  const line = document.getElementById('timetableStatusLine');
+  line.innerHTML = `Scheduled to start at <b>${formatClock(state.effectiveStartTimestamp)}</b> — the timer hasn't started yet.`;
+
+  renderPreviewRail();
+}
+
+function renderTimetableRunning(current, pending, now){
+  document.getElementById('timetableStatusLine').innerHTML = `Queue running — started at <b>${formatClock(state.effectiveStartTimestamp)}</b>`;
+  document.getElementById('waitingBanner').style.display='none';
+  document.getElementById('allDoneWrap').innerHTML='';
+
+  const totalMs = taskDurationMinutes(current)*60000;
+  const remainingMs = current.paused
+    ? Math.max(current.pausedRemainingMs, 0)
+    : Math.max(current.currentTargetEnd - now, 0);
+  const pct = totalMs>0 ? Math.max(0, Math.min(1, remainingMs/totalMs)) : 0;
+  const overtime = !current.paused && (current.currentTargetEnd - now) < 0;
+
+  const r = 48, circumference = 2*Math.PI*r;
+  const dashoffset = circumference * (1-pct);
+  const ringColor = current.paused ? 'var(--text-muted)' : (overtime ? 'var(--coral)' : (pct<0.2 ? 'var(--coral)' : 'var(--amber)'));
+  const eyebrow = current.paused ? 'Paused' : (overtime ? 'Overtime' : 'Now doing');
+  const endsLabel = current.paused ? 'Timer paused — tap Resume to continue' : `Ends ${formatClock(current.currentTargetEnd)} · ${formatDuration(taskDurationMinutes(current))} total`;
+
+  document.getElementById('activeCardWrap').innerHTML = `
+    <div class="active-card">
+      <div class="ring-wrap">
+        <svg width="112" height="112" viewBox="0 0 112 112">
+          <circle class="ring-bg" cx="56" cy="56" r="${r}"></circle>
+          <circle class="ring-fg" cx="56" cy="56" r="${r}"
+            style="stroke:${ringColor}; stroke-dasharray:${circumference}; stroke-dashoffset:${dashoffset};"></circle>
+        </svg>
+        <div class="ring-center">${formatCountdown(remainingMs)}</div>
+      </div>
+      <div class="active-info">
+        <div class="eyebrow">${eyebrow}</div>
+        <h3>${escapeHtml(current.name)}</h3>
+        <div class="meta">${endsLabel}</div>
+      </div>
+      <div class="active-actions">
+        <button class="btn btn-ghost" onclick="togglePause('${current.id}')">${current.paused ? '▶ Resume' : '⏸ Pause'}</button>
+        <button class="btn btn-teal" onclick="markComplete(state.tasks.find(t=>t.id==='${current.id}'))">✓ Complete now</button>
+      </div>
+    </div>
+  `;
+
+  // upcoming rail (excludes current)
+  const upcoming = pending.slice(1);
+  const wrap = document.getElementById('railWrap');
+  if(upcoming.length===0){
+    wrap.innerHTML = `<div class="empty">This is the last task in the queue.</div>`;
+    return;
+  }
+  let cursorTs = current.paused ? (now + current.pausedRemainingMs) : current.currentTargetEnd;
+  wrap.innerHTML = `<div class="rail">` + upcoming.map(t=>{
+    const dur = taskDurationMinutes(t)*60000;
+    const start = cursorTs;
+    const end = cursorTs+dur;
+    cursorTs = end;
+    return `
+      <div class="rail-item">
+        <div class="rail-card">
+          <div class="time">${formatClock(start)} → ${formatClock(end)} · ${formatDuration(taskDurationMinutes(t))}</div>
+          <div class="name">${escapeHtml(t.name)}</div>
+        </div>
+      </div>
+    `;
+  }).join('') + `</div>`;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ============================= THEME ============================= */
+function applyTheme(){
+  const isLight = state.theme === 'light';
+  document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+  document.getElementById('themeToggle').textContent = isLight ? '☀️' : '🌙';
+}
+
+function toggleTheme(){
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  saveState();
+  applyTheme();
+}
+
+/* ============================= MAIN LOOP ============================= */
+function loop(){
+  checkReminders();
+  tick();
+}
+setInterval(loop, 1000);
+
+/* ============================= INIT ============================= */
+document.getElementById('startTime').value = state.startTime;
+document.getElementById('taskDate').value = todayKey();
+applyTheme();
+renderAll();
+loop();
+</script>
+</body>
+</html>
